@@ -1,0 +1,36 @@
+{
+  "url": "https://pollpoint-staging.example.com/dashboard",
+  "cookies": [],
+  "is_active": false,
+  "profile": {
+    "full_name": "Test Participant 1",
+    "country": "India",
+    "occupation": "Student"
+  },
+  "answer_policy": {
+    "opinion_mode": "persona",
+    "preferences": "A budget-conscious student who prefers public transport and short surveys."
+  },
+  "schedule": {
+    "mode": "daily",
+    "timezone": "Asia/Kolkata",
+    "hour": 9,
+    "minute": 0,
+    "interval_minutes": 120
+  },
+  "adapter": {
+    "form_selector": "#main-content",
+    "assignment_selector": "a[href^='/surveys/']:has-text('Take survey')",
+    "next_selector": "button:has-text('Next')",
+    "submit_selector": "button:has-text('Submit & earn')",
+    "success_selector": "h1:has-text('Thanks for making it count')",
+    "no_survey_selector": null,
+    "login_selector": "input[type='password']",
+    "readiness_selector": null,
+    "settle_ms": 1500,
+    "allowed_hosts": [],
+    "points_selector": null
+  },
+  "max_questions": 100,
+  "max_pages": 30
+}

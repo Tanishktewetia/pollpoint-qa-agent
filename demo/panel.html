@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>PollPoint QA Agent Practice Panel</title>
+<style>body{font:17px system-ui;background:#f6f7fa;color:#172034;max-width:700px;margin:60px auto;padding:24px}main{background:white;padding:32px;border-radius:18px}fieldset{border:1px solid #ddd;margin:24px 0;padding:20px}label{display:block;margin:14px 0}input,select,textarea,button{font:inherit;padding:8px}button{cursor:pointer;background:#294eab;color:white;border:0;border-radius:6px}</style>
+<main id="panel"><h1>Practice assignments</h1><p>This local demo resets when reloaded.</p><button id="assignment" onclick="startSurvey()">Start survey</button></main>
+<script>
+const panel = document.querySelector('#panel');
+function startSurvey(){
+  panel.innerHTML = `<h1>About you</h1><form onsubmit="event.preventDefault(); nextPage()">
+  <label>Full name<input type="text" name="full_name" required></label>
+  <label>Age<input type="number" name="age" min="18" max="120" required></label>
+  <label>Occupation<input type="text" name="occupation" required></label>
+  <button type="submit">Next</button></form>`;
+}
+function nextPage(){
+  panel.innerHTML = `<h1>Your preferences</h1><form onsubmit="event.preventDefault(); finishSurvey()">
+  <fieldset><legend>How important is spending time outdoors to you?</legend>
+    <label><input type="radio" name="outdoors" required>Very important</label>
+    <label><input type="radio" name="outdoors">Somewhat important</label>
+    <label><input type="radio" name="outdoors">Not important</label></fieldset>
+  <fieldset><legend>For this question, select Blue.</legend>
+    <label><input type="radio" name="attention" required>Red</label>
+    <label><input type="radio" name="attention">Blue</label>
+    <label><input type="radio" name="attention">Green</label></fieldset>
+  <button type="submit">Submit</button></form>`;
+}
+function finishSurvey(){panel.innerHTML='<h1 id="success">Your responses have been recorded</h1>';}
+</script></html>
