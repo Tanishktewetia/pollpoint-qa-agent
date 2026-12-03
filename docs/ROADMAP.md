@@ -15,6 +15,8 @@ Docker; it has not been deployed to a server yet.
 - Points check before and after a survey when the account has a points selector.
 - Dashboard with a live run inspector, run history, knowledge base and system health.
 - About 600 Python tests against real Chromium, plus frontend and SQL smoke tests.
+- GitHub Actions CI: ruff and pytest with headless Chromium, plus frontend tests,
+  type checks and a production build on every push and pull request.
 
 ## Next
 
@@ -41,5 +43,5 @@ Docker; it has not been deployed to a server yet.
 - [ ] Many personas in parallel against one survey, to cover more branches.
 
 ### Delivery
-- [ ] GitHub Actions: Python and frontend tests, lint, and image builds on every push.
+- [ ] Build and publish the Docker images from CI on each release.
 - [ ] Deploy the stack next to a PollPoint staging project and run it nightly.
