@@ -311,9 +311,15 @@ class BrowserSession:
         """Return (frame, password locator) for a visible login wall, else (None, None)."""
         for frame in await self.allowed_frames():
             passwords = frame.locator("input[type='password']")
-            for i in range(await passwords.count()):
-                if await passwords.nth(i).is_visible():
-                    return frame, passwords.nth(i)
+            try:
+                for i in range(await passwords.count()):
+                    if await passwords.nth(i).is_visible():
+                        return frame, passwords.nth(i)
+            except PlaywrightError as exc:
+                # A child iframe removed mid-scan (ad/analytics churn) holds no
+                # login wall; skip it instead of restarting the whole scan.
+                if frame == self.page.main_frame or not is_frame_churn(exc):
+                    raise
         if await self.configured_visible("login_selector"):
             return self.page.main_frame, None
         # Passwordless sign-in pages show only an email box or a code box
@@ -844,35 +850,42 @@ class BrowserSession:
         """
         delay = self.adapter.get("settle_ms", 1500)
         for frame in await self.allowed_frames():
-            root = frame.locator(self.adapter.get("form_selector") or "body").first
-            if not await root.count():
-                continue
-            if delay:
-                stable = await root.evaluate(
-                    """(root, cfg) => new Promise(resolve => {
-                  let quiet, done = false;
-                  const finish = value => { if(done) return; done = true;
-                    clearTimeout(quiet); clearTimeout(deadline); observer.disconnect(); resolve(value); };
-                  const restart = () => { clearTimeout(quiet); quiet=setTimeout(() => finish(true), cfg.delay); };
-                  // Ad/analytics tags keep inserting and removing iframes and scripts;
-                  // those are not survey changes and must not keep the page "busy".
-                  const NOISE = new Set(['IFRAME', 'SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'IMG']);
-                  const isNoise = record => record.type === 'childList' &&
-                    [...record.addedNodes, ...record.removedNodes].every(node => NOISE.has(node.nodeName)) &&
-                    (record.addedNodes.length + record.removedNodes.length) > 0;
-                  const observer = new MutationObserver(records => {
-                    if (!records.every(isNoise)) restart();
-                  });
-                  const deadline=setTimeout(() => finish(false), cfg.timeout);
-                  observer.observe(root, {subtree:true, childList:true, attributes:true, characterData:true});
-                  restart();
-                })""",
-                    {"delay": delay, "timeout": max(settings.browser_timeout_ms, delay + 500)},
-                )
-                if not stable:
-                    raise ReviewRequired(
-                        "The survey did not settle. Configure a readiness selector for this panel."
+            try:
+                root = frame.locator(self.adapter.get("form_selector") or "body").first
+                if not await root.count():
+                    continue
+                if delay:
+                    stable = await root.evaluate(
+                        """(root, cfg) => new Promise(resolve => {
+                      let quiet, done = false;
+                      const finish = value => { if(done) return; done = true;
+                        clearTimeout(quiet); clearTimeout(deadline); observer.disconnect(); resolve(value); };
+                      const restart = () => { clearTimeout(quiet); quiet=setTimeout(() => finish(true), cfg.delay); };
+                      // Ad/analytics tags keep inserting and removing iframes and scripts;
+                      // those are not survey changes and must not keep the page "busy".
+                      const NOISE = new Set(['IFRAME', 'SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'IMG']);
+                      const isNoise = record => record.type === 'childList' &&
+                        [...record.addedNodes, ...record.removedNodes].every(node => NOISE.has(node.nodeName)) &&
+                        (record.addedNodes.length + record.removedNodes.length) > 0;
+                      const observer = new MutationObserver(records => {
+                        if (!records.every(isNoise)) restart();
+                      });
+                      const deadline=setTimeout(() => finish(false), cfg.timeout);
+                      observer.observe(root, {subtree:true, childList:true, attributes:true, characterData:true});
+                      restart();
+                    })""",
+                        {"delay": delay, "timeout": max(settings.browser_timeout_ms, delay + 500)},
                     )
+                    if not stable:
+                        raise ReviewRequired(
+                            "The survey did not settle. Configure a readiness selector for this panel."
+                        )
+            except PlaywrightError as exc:
+                # A child iframe vanished mid-scan: skip it. Main-frame churn
+                # (navigation) is retried as a whole by the decorator.
+                if is_frame_churn(exc) and frame != self.page.main_frame:
+                    continue
+                raise
         ready = self.adapter.get("readiness_selector")
         if ready and check_readiness:
             if await self.success() or await self.review_page():
@@ -998,47 +1011,54 @@ class BrowserSession:
         pattern = re.compile(ASSIGNMENT_PATTERN, re.I)
         found = []
         for frame in await self.allowed_frames():
-            body = frame.locator("body")
-            groups = (
-                [(body.locator(explicit), False)]
-                if explicit
-                else [
-                    (
-                        body.get_by_role("button", name=pattern).or_(
-                            body.get_by_role("link", name=pattern)
+            try:
+                body = frame.locator("body")
+                groups = (
+                    [(body.locator(explicit), False)]
+                    if explicit
+                    else [
+                        (
+                            body.get_by_role("button", name=pattern).or_(
+                                body.get_by_role("link", name=pattern)
+                            ),
+                            False,
                         ),
-                        False,
-                    ),
-                    # Clickable survey tiles/cards without "Start survey" wording.
-                    (
-                        body.locator(
-                            "[role=button], [role=link], a[href], button, "
-                            "[class*='survey-tile' i], [class*='survey-card' i]"
+                        # Clickable survey tiles/cards without "Start survey" wording.
+                        (
+                            body.locator(
+                                "[role=button], [role=link], a[href], button, "
+                                "[class*='survey-tile' i], [class*='survey-card' i]"
+                            ),
+                            True,
                         ),
-                        True,
-                    ),
-                ]
-            )
-            for group, tiles_only in groups:
-                matches = []
-                for i in range(min(await group.count(), 200)):
-                    candidate = group.nth(i)
-                    if tiles_only and not await candidate.evaluate(SURVEY_TILE_FILTER):
-                        continue
-                    if await candidate.is_visible() and await candidate.is_enabled():
-                        key = await candidate.evaluate(
-                            """el => {
-                              const link = el.closest('a[href]');
-                              const href = el.getAttribute('href') || (link && link.getAttribute('href'));
-                              if (href && !href.startsWith('#')) return 'href:' + href.split('#')[0];
-                              const card = el.closest('article, li, [class*="card" i], [class*="tile" i]') || el.parentElement;
-                              return 'text:' + ((card && card.innerText) || el.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 300);
-                            }"""
-                        )
-                        matches.append((candidate, key))
-                if matches:
-                    found.extend(matches)
-                    break
+                    ]
+                )
+                for group, tiles_only in groups:
+                    matches = []
+                    for i in range(min(await group.count(), 200)):
+                        candidate = group.nth(i)
+                        if tiles_only and not await candidate.evaluate(SURVEY_TILE_FILTER):
+                            continue
+                        if await candidate.is_visible() and await candidate.is_enabled():
+                            key = await candidate.evaluate(
+                                """el => {
+                                  const link = el.closest('a[href]');
+                                  const href = el.getAttribute('href') || (link && link.getAttribute('href'));
+                                  if (href && !href.startsWith('#')) return 'href:' + href.split('#')[0];
+                                  const card = el.closest('article, li, [class*="card" i], [class*="tile" i]') || el.parentElement;
+                                  return 'text:' + ((card && card.innerText) || el.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 300);
+                                }"""
+                            )
+                            matches.append((candidate, key))
+                    if matches:
+                        found.extend(matches)
+                        break
+            except PlaywrightError as exc:
+                # A child iframe vanished mid-scan: skip it. Main-frame churn
+                # (navigation) is retried as a whole by the decorator.
+                if is_frame_churn(exc) and frame != self.page.main_frame:
+                    continue
+                raise
         unique, seen = [], set()
         for candidate, key in found:
             if key not in seen:
@@ -1165,47 +1185,54 @@ class BrowserSession:
         )
         ranked = []
         for frame in await self.allowed_frames():
-            root = frame.locator(self.adapter.get("form_selector") or "body").first
-            candidates = root.locator(candidates_selector)
-            for i in range(min(await candidates.count(), 50)):
-                candidate = candidates.nth(i)
-                try:
-                    if not await candidate.is_visible() or not await candidate.is_enabled():
+            try:
+                root = frame.locator(self.adapter.get("form_selector") or "body").first
+                candidates = root.locator(candidates_selector)
+                for i in range(min(await candidates.count(), 50)):
+                    candidate = candidates.nth(i)
+                    try:
+                        if not await candidate.is_visible() or not await candidate.is_enabled():
+                            continue
+                        metadata = await candidate.evaluate("""el => ({
+                            text: (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim(),
+                            aria: el.getAttribute('aria-label') || '',
+                            title: el.getAttribute('title') || '',
+                            value: el.getAttribute('value') || '',
+                            name: el.getAttribute('name') || '',
+                            id: el.id || '',
+                            className: typeof el.className === 'string' ? el.className : '',
+                            hasSvg: !!el.querySelector('svg'),
+                            inForm: !!el.closest('form')
+                        })""")
+                        label = " ".join(
+                            str(metadata.get(k) or "")
+                            for k in ("text", "aria", "title", "value", "name", "id", "className")
+                        )
+                        score = 100 if explicit else 0
+                        if pattern.search(metadata.get("text", "")):
+                            score += 30
+                        if pattern.search(label):
+                            score += 20
+                        if metadata.get("inForm"):
+                            score += 8
+                        if metadata.get("hasSvg") and re.search(
+                            r"(?:next|forward|continue|arrow|chevron|proceed)", label, re.I
+                        ):
+                            score += 25
+                        if re.search(r"(?:next|forward|continue|arrow|chevron|proceed)", label, re.I):
+                            score += 18
+                        if metadata.get("hasSvg") and metadata.get("text") in ("", ">", "›", "→", "»"):
+                            score += 6
+                        if score:
+                            ranked.append((score, candidate))
+                    except PlaywrightError:
                         continue
-                    metadata = await candidate.evaluate("""el => ({
-                        text: (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim(),
-                        aria: el.getAttribute('aria-label') || '',
-                        title: el.getAttribute('title') || '',
-                        value: el.getAttribute('value') || '',
-                        name: el.getAttribute('name') || '',
-                        id: el.id || '',
-                        className: typeof el.className === 'string' ? el.className : '',
-                        hasSvg: !!el.querySelector('svg'),
-                        inForm: !!el.closest('form')
-                    })""")
-                    label = " ".join(
-                        str(metadata.get(k) or "")
-                        for k in ("text", "aria", "title", "value", "name", "id", "className")
-                    )
-                    score = 100 if explicit else 0
-                    if pattern.search(metadata.get("text", "")):
-                        score += 30
-                    if pattern.search(label):
-                        score += 20
-                    if metadata.get("inForm"):
-                        score += 8
-                    if metadata.get("hasSvg") and re.search(
-                        r"(?:next|forward|continue|arrow|chevron|proceed)", label, re.I
-                    ):
-                        score += 25
-                    if re.search(r"(?:next|forward|continue|arrow|chevron|proceed)", label, re.I):
-                        score += 18
-                    if metadata.get("hasSvg") and metadata.get("text") in ("", ">", "›", "→", "»"):
-                        score += 6
-                    if score:
-                        ranked.append((score, candidate))
-                except PlaywrightError:
+            except PlaywrightError as exc:
+                # A child iframe vanished mid-scan: skip it. Main-frame churn
+                # (navigation) is retried as a whole by the decorator.
+                if is_frame_churn(exc) and frame != self.page.main_frame:
                     continue
+                raise
         if not ranked:
             return None
         ranked.sort(key=lambda item: item[0])
@@ -1450,13 +1477,20 @@ class BrowserSession:
         if not submit:
             return False
         for frame in await self.allowed_frames():
-            root = frame.locator(self.adapter.get("form_selector") or "body").first
-            headings = root.get_by_role(
-                "heading",
-                name=re.compile(r"^(?:review(?: your answers)?|ready to make it count\?)$", re.I),
-            )
-            if await headings.count() and await headings.first.is_visible():
-                return True
+            try:
+                root = frame.locator(self.adapter.get("form_selector") or "body").first
+                headings = root.get_by_role(
+                    "heading",
+                    name=re.compile(r"^(?:review(?: your answers)?|ready to make it count\?)$", re.I),
+                )
+                if await headings.count() and await headings.first.is_visible():
+                    return True
+            except PlaywrightError as exc:
+                # A child iframe vanished mid-scan: skip it. Main-frame churn
+                # (navigation) is retried as a whole by the decorator.
+                if is_frame_churn(exc) and frame != self.page.main_frame:
+                    continue
+                raise
         return False
 
     @retry_frame_churn
@@ -1464,68 +1498,75 @@ class BrowserSession:
         visible = []
         ranked_controls = []
         for frame in await self.allowed_frames():
-            root = (
-                frame.locator(self.adapter.get("form_selector") or "body").first
-                if key != "assignment_selector"
-                else frame.locator("body")
-            )
-            explicit = self.adapter.get(key)
-            if explicit:
-                candidates = root.locator(explicit)
-            else:
-                pattern = re.compile(name, re.I)
-                if key in {"next_selector", "submit_selector"}:
-                    candidates = root.locator(
-                        "button, a, input[type='button'], input[type='submit'], "
-                        "[role='button'], [role='link'], [onclick], [tabindex], "
-                        "[class*='next' i], [class*='continue' i], [class*='submit' i], "
-                        "[class*='finish' i], [class*='forward' i], [class*='arrow' i], [class*='chevron' i]"
-                    )
+            try:
+                root = (
+                    frame.locator(self.adapter.get("form_selector") or "body").first
+                    if key != "assignment_selector"
+                    else frame.locator("body")
+                )
+                explicit = self.adapter.get(key)
+                if explicit:
+                    candidates = root.locator(explicit)
                 else:
-                    candidates = root.get_by_role("button", name=pattern).or_(
-                        root.get_by_role("link", name=pattern)
-                    )
-            for i in range(min(await candidates.count(), 80)):
-                candidate = candidates.nth(i)
-                try:
-                    if not await candidate.is_visible() or not await candidate.is_enabled():
-                        continue
-                    if explicit or key not in {"next_selector", "submit_selector"}:
-                        visible.append(candidate)
-                        continue
-                    metadata = await candidate.evaluate("""el => ({
-                        text: (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim(),
-                        aria: el.getAttribute('aria-label') || '', title: el.getAttribute('title') || '',
-                        value: el.getAttribute('value') || '', name: el.getAttribute('name') || '',
-                        id: el.id || '', className: typeof el.className === 'string' ? el.className : '',
-                        hasSvg: !!el.querySelector('svg')
-                    })""")
-                    label = " ".join(
-                        str(metadata.get(k) or "")
-                        for k in ("text", "aria", "title", "value", "name", "id", "className")
-                    )
-                    if pattern.search(label) or (
-                        metadata.get("hasSvg")
-                        and re.search(
-                            r"(?:next|continue|submit|finish|done|complete|forward|arrow|chevron)",
-                            label,
-                            re.I,
+                    pattern = re.compile(name, re.I)
+                    if key in {"next_selector", "submit_selector"}:
+                        candidates = root.locator(
+                            "button, a, input[type='button'], input[type='submit'], "
+                            "[role='button'], [role='link'], [onclick], [tabindex], "
+                            "[class*='next' i], [class*='continue' i], [class*='submit' i], "
+                            "[class*='finish' i], [class*='forward' i], [class*='arrow' i], [class*='chevron' i]"
                         )
-                    ):
-                        score = 0
-                        if pattern.search(metadata.get("text", "")):
-                            score += 30
-                        if pattern.search(metadata.get("aria", "")):
-                            score += 25
-                        if pattern.search(metadata.get("title", "")):
-                            score += 20
-                        if pattern.search(metadata.get("className", "")):
-                            score += 15
-                        if metadata.get("hasSvg"):
-                            score += 5
-                        ranked_controls.append((score, len(ranked_controls), candidate))
-                except PlaywrightError:
+                    else:
+                        candidates = root.get_by_role("button", name=pattern).or_(
+                            root.get_by_role("link", name=pattern)
+                        )
+                for i in range(min(await candidates.count(), 80)):
+                    candidate = candidates.nth(i)
+                    try:
+                        if not await candidate.is_visible() or not await candidate.is_enabled():
+                            continue
+                        if explicit or key not in {"next_selector", "submit_selector"}:
+                            visible.append(candidate)
+                            continue
+                        metadata = await candidate.evaluate("""el => ({
+                            text: (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim(),
+                            aria: el.getAttribute('aria-label') || '', title: el.getAttribute('title') || '',
+                            value: el.getAttribute('value') || '', name: el.getAttribute('name') || '',
+                            id: el.id || '', className: typeof el.className === 'string' ? el.className : '',
+                            hasSvg: !!el.querySelector('svg')
+                        })""")
+                        label = " ".join(
+                            str(metadata.get(k) or "")
+                            for k in ("text", "aria", "title", "value", "name", "id", "className")
+                        )
+                        if pattern.search(label) or (
+                            metadata.get("hasSvg")
+                            and re.search(
+                                r"(?:next|continue|submit|finish|done|complete|forward|arrow|chevron)",
+                                label,
+                                re.I,
+                            )
+                        ):
+                            score = 0
+                            if pattern.search(metadata.get("text", "")):
+                                score += 30
+                            if pattern.search(metadata.get("aria", "")):
+                                score += 25
+                            if pattern.search(metadata.get("title", "")):
+                                score += 20
+                            if pattern.search(metadata.get("className", "")):
+                                score += 15
+                            if metadata.get("hasSvg"):
+                                score += 5
+                            ranked_controls.append((score, len(ranked_controls), candidate))
+                    except PlaywrightError:
+                        continue
+            except PlaywrightError as exc:
+                # A child iframe vanished mid-scan: skip it. Main-frame churn
+                # (navigation) is retried as a whole by the decorator.
+                if is_frame_churn(exc) and frame != self.page.main_frame:
                     continue
+                raise
         if ranked_controls and key in {"next_selector", "submit_selector"} and not explicit:
             ranked_controls.sort(key=lambda item: (item[0], item[1]))
             visible = [ranked_controls[-1][2]]
@@ -1636,13 +1677,20 @@ class BrowserSession:
         """Check HTML5 constraint validity. Returns error list; raises only if requested."""
         errors = []
         for frame in await self.allowed_frames():
-            root = frame.locator(self.adapter.get("form_selector") or "body").first
-            if not await root.count():
-                continue
-            invalid = await root.evaluate(
-                "root => Array.from(root.querySelectorAll('input,select,textarea')).filter(el => el.getClientRects().length && el.willValidate && !el.validity.valid).map(el => ({name: el.name || el.id || 'field', message: el.validationMessage}))"
-            )
-            errors.extend(invalid)
+            try:
+                root = frame.locator(self.adapter.get("form_selector") or "body").first
+                if not await root.count():
+                    continue
+                invalid = await root.evaluate(
+                    "root => Array.from(root.querySelectorAll('input,select,textarea')).filter(el => el.getClientRects().length && el.willValidate && !el.validity.valid).map(el => ({name: el.name || el.id || 'field', message: el.validationMessage}))"
+                )
+                errors.extend(invalid)
+            except PlaywrightError as exc:
+                # A child iframe vanished mid-scan: skip it. Main-frame churn
+                # (navigation) is retried as a whole by the decorator.
+                if is_frame_churn(exc) and frame != self.page.main_frame:
+                    continue
+                raise
         if errors and raise_on_error:
             messages = [f"{e['name']}: {e['message']}" for e in errors[:3]]
             raise ReviewRequired("The form rejected an answer: " + "; ".join(messages))
@@ -1653,37 +1701,44 @@ class BrowserSession:
         """Read visible error/warning messages on the page (site-rendered, not just HTML5)."""
         errors = []
         for frame in await self.allowed_frames():
-            root = frame.locator(self.adapter.get("form_selector") or "body").first
-            if not await root.count():
-                continue
-            # Common error/alert selectors used by survey sites
-            for sel in (
-                "[role='alert']",
-                ".error",
-                ".field-error",
-                ".validation-error",
-                ".invalid-feedback",
-                ".form-error",
-                ".text-danger",
-                ".text-red-500",
-                ".text-red-600",
-                ".err-msg",
-                ".alert-danger",
-                ".alert-warning",
-            ):
-                for el in await root.locator(sel).all():
-                    try:
-                        if await el.is_visible(timeout=500):
-                            txt = (await el.inner_text(timeout=1000)).strip()
-                            if txt and len(txt) < 500:
-                                errors.append(txt)
-                    except Exception:
-                        pass
-            # Also read HTML5 constraint violations
-            html5_errors = await root.evaluate(
-                "root => Array.from(root.querySelectorAll('input,select,textarea')).filter(el => el.getClientRects().length && el.willValidate && !el.validity.valid).map(el => (el.name || el.id || 'field') + ': ' + el.validationMessage)"
-            )
-            errors.extend(html5_errors)
+            try:
+                root = frame.locator(self.adapter.get("form_selector") or "body").first
+                if not await root.count():
+                    continue
+                # Common error/alert selectors used by survey sites
+                for sel in (
+                    "[role='alert']",
+                    ".error",
+                    ".field-error",
+                    ".validation-error",
+                    ".invalid-feedback",
+                    ".form-error",
+                    ".text-danger",
+                    ".text-red-500",
+                    ".text-red-600",
+                    ".err-msg",
+                    ".alert-danger",
+                    ".alert-warning",
+                ):
+                    for el in await root.locator(sel).all():
+                        try:
+                            if await el.is_visible(timeout=500):
+                                txt = (await el.inner_text(timeout=1000)).strip()
+                                if txt and len(txt) < 500:
+                                    errors.append(txt)
+                        except Exception:
+                            pass
+                # Also read HTML5 constraint violations
+                html5_errors = await root.evaluate(
+                    "root => Array.from(root.querySelectorAll('input,select,textarea')).filter(el => el.getClientRects().length && el.willValidate && !el.validity.valid).map(el => (el.name || el.id || 'field') + ': ' + el.validationMessage)"
+                )
+                errors.extend(html5_errors)
+            except PlaywrightError as exc:
+                # A child iframe vanished mid-scan: skip it. Main-frame churn
+                # (navigation) is retried as a whole by the decorator.
+                if is_frame_churn(exc) and frame != self.page.main_frame:
+                    continue
+                raise
         return list(dict.fromkeys(errors))  # deduplicate preserving order
 
     async def wait_changed(self, before):
