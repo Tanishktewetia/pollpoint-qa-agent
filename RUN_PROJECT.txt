@@ -1,0 +1,30 @@
+PollPoint QA Agent - running it on this PC
+
+START
+  Double-click the "PollPoint QA Agent" desktop icon.
+  (First time only: run .\install-desktop-shortcut.ps1 in PowerShell to create it.)
+
+  One icon starts everything: Docker Desktop if needed, the local database, the
+  API, the automation worker, the interface and the app window. The window
+  opens within a few seconds and shows each service as it starts. A start after
+  a full shutdown takes about a minute.
+
+USE
+  Closing the window does not stop the agent. Click the PollPoint QA Agent icon in
+  the notification area beside the clock (open the ^ menu if it is hidden) to
+  open the window again. Double-clicking the desktop icon does the same.
+
+STOP
+  Right-click the tray icon and choose "Quit PollPoint QA Agent". The icon disappears
+  at once and every service, including the database, stops within about 20
+  seconds. Data stays on this PC for the next start.
+
+IF SOMETHING IS WRONG
+  Tray menu > Restart services restarts the API, worker and interface.
+  Tray menu > Open logs folder opens .local-logs (tray.log is the launcher's own log).
+  If startup fails, the window names the step that failed. Fix it and open the
+  desktop icon again; that retries the start.
+
+FROM A TERMINAL
+  .\start-project-hidden.ps1     start (same as the desktop icon)
+  .\stop-project.ps1             stop  (same as Quit PollPoint QA Agent)
