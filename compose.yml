@@ -1,0 +1,45 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    init: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=6)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+  worker:
+    build: .
+    command: ["python", "-m", "app.workers.supervisor"]
+    env_file: .env
+    restart: unless-stopped
+    init: true
+    shm_size: 1gb
+    mem_limit: 2g
+    pids_limit: 256
+    stop_grace_period: 30s
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.workers.health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+  frontend:
+    build: ./frontend
+    environment:
+      API_URL: http://api:8000
+      API_KEY: ${API_KEY:?Set API_KEY in .env}
+      DASHBOARD_USERNAME: ${DASHBOARD_USERNAME:-admin}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?Set DASHBOARD_PASSWORD in .env}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
