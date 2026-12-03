@@ -1,0 +1,2 @@
+-- Intentionally empty. The local PostgreSQL volume already contains the migrated
+-- application rows; reseeding would risk duplicating or overwriting user data.
