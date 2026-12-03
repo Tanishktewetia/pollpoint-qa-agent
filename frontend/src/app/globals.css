@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * PollPoint QA Agent design tokens. One neutral, low-contrast dark surface scale and
+ * a single accent, so status colours are the only thing that draws the eye.
+ */
+@layer base {
+  :root {
+    color-scheme: dark;
+    --background: 222 18% 8%;
+    --chrome: 222 20% 6%;
+    --panel: 222 16% 10.5%;
+    --raised: 222 15% 13.5%;
+    --field: 222 18% 7%;
+    --muted: 222 13% 15%;
+    --accent: 222 13% 17%;
+    --secondary: 222 13% 18%;
+    --secondary-foreground: 220 14% 90%;
+    --border: 222 12% 18%;
+    --input: 222 12% 24%;
+    --foreground: 220 14% 91%;
+    --muted-foreground: 220 9% 58%;
+    --primary: 224 86% 64%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 224 86% 64%;
+    --success: 152 56% 48%;
+    --warning: 38 90% 58%;
+    --danger: 356 78% 64%;
+    --info: 204 80% 62%;
+  }
+
+  * { @apply border-border; }
+  html, body { height: 100%; }
+  html { background: hsl(var(--background)); }
+  body {
+    @apply bg-background text-sm text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01", "tnum" 0;
+    overflow: hidden;
+  }
+  ::selection { background: hsl(var(--primary) / .35); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: hsl(var(--input)); border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / .6); border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  :focus-visible { outline: none; }
+  input[type="time"]::-webkit-calendar-picker-indicator,
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.7); cursor: pointer; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@layer components {
+  /* Layout */
+  .page { @apply flex h-full min-h-0 flex-col; }
+  .page-header { @apply flex shrink-0 flex-wrap items-center justify-between gap-3 border-b bg-background px-6 py-3.5; }
+  .page-title { @apply text-[17px] font-semibold leading-6 tracking-[-.01em] text-foreground; }
+  .page-subtitle { @apply mt-0.5 text-xs text-muted-foreground; }
+  .page-body { @apply min-h-0 flex-1 overflow-auto px-6 py-5; }
+
+  /* Surfaces */
+  .panel { @apply rounded-lg border bg-panel; }
+  .panel-header { @apply flex min-h-[44px] items-center justify-between gap-3 border-b px-4 py-2.5; }
+  .panel-title { @apply text-sm font-semibold text-foreground; }
+  .eyebrow { @apply text-2xs font-semibold uppercase tracking-[.08em] text-muted-foreground; }
+
+  /* Data tables */
+  .data-table { @apply w-full border-collapse text-sm; }
+  .data-table thead th { @apply sticky top-0 z-10 h-9 whitespace-nowrap border-b bg-panel px-3 text-left text-2xs font-semibold uppercase tracking-[.06em] text-muted-foreground; }
+  .data-table tbody td { @apply h-11 border-b border-border/70 px-3 align-middle; }
+  .data-table tbody tr { @apply transition-colors; }
+  .data-table tbody tr:hover { @apply bg-accent/50; }
+  .data-table tbody tr[data-selected="true"] { @apply bg-primary/10; box-shadow: inset 2px 0 0 hsl(var(--primary)); }
+  .data-table tbody tr:last-child td { @apply border-b-0; }
+
+  /* Definition rows used in inspectors */
+  .kv { @apply flex items-start justify-between gap-4 py-1.5 text-sm; }
+  .kv > dt { @apply shrink-0 text-muted-foreground; }
+  .kv > dd { @apply min-w-0 break-words text-right text-foreground; }
+
+  .skeleton-shimmer { background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--accent)) 50%, hsl(var(--muted)) 75%); background-size: 200% 100%; @apply animate-shimmer; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
