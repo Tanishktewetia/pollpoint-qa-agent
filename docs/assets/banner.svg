@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="1280" height="440" role="img" aria-labelledby="t d">
+  <title id="t">PollPoint QA Agent</title>
+  <desc id="d">Animated banner: a synthetic PollPoint participant opens a survey, scans the options, picks an answer with Gemini, presses Next and confirms the submission.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#090d15"/><stop offset=".55" stop-color="#0d1322"/><stop offset="1" stop-color="#0a0f1b"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8ea6ff"/><stop offset=".55" stop-color="#6384ff"/><stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#dbe4ff"/><stop offset="1" stop-color="#9fb4ff"/>
+    </linearGradient>
+    <radialGradient id="glowA"><stop offset="0" stop-color="#6384ff" stop-opacity=".40"/><stop offset="1" stop-color="#6384ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowB"><stop offset="0" stop-color="#34d399" stop-opacity=".22"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#a9bcff" fill-opacity=".07"/></pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#7f95c4"/>
+    </marker>
+    <clipPath id="frame"><rect width="1280" height="440" rx="28"/></clipPath>
+    <clipPath id="type"><rect x="70" y="228" width="0" height="40">
+      <animate attributeName="width" dur="10s" repeatCount="indefinite" values="0;560;560;0;0" keyTimes="0;.24;.86;.94;1"/>
+    </rect></clipPath>
+    <style>
+      .float { animation: drift 14s ease-in-out infinite alternate; }
+      .float2 { animation: drift2 18s ease-in-out infinite alternate; }
+      @keyframes drift { to { transform: translate(90px, 40px) } }
+      @keyframes drift2 { to { transform: translate(-110px, -30px) } }
+      .rise { opacity: 0; animation: rise .8s cubic-bezier(.2,.7,.2,1) forwards; }
+      @keyframes rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+      .flow { stroke-dasharray: 5 7; animation: flow 1.2s linear infinite; }
+      @keyframes flow { to { stroke-dashoffset: -24 } }
+      .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1 } 50% { transform: scale(1.5); opacity: .5 } }
+      .shine { animation: shine 7s ease-in-out infinite; }
+      @keyframes shine { from { transform: translateX(-500px) } to { transform: translateX(1800px) } }
+      .scan { animation: scan 10s cubic-bezier(.4,0,.2,1) infinite; opacity: 0; }
+      @keyframes scan {
+        0%, 6% { opacity: 0; transform: translateY(0) }
+        9% { opacity: 1; transform: translateY(0) }
+        16% { transform: translateY(40px) } 23% { transform: translateY(80px) }
+        30% { transform: translateY(120px) } 37% { opacity: 1; transform: translateY(40px) }
+        40%, 100% { opacity: 0; transform: translateY(40px) }
+      }
+      .pick { animation: pick 10s ease infinite; opacity: 0; }
+      @keyframes pick { 0%, 38% { opacity: 0 } 41%, 95% { opacity: 1 } 99%, 100% { opacity: 0 } }
+      .src { animation: src 10s ease infinite; opacity: 0; }
+      @keyframes src { 0%, 41% { opacity: 0 } 45%, 66% { opacity: 1 } 69%, 100% { opacity: 0 } }
+      .press { transform-box: fill-box; transform-origin: center; animation: press 10s ease infinite; }
+      @keyframes press { 0%, 58% { transform: scale(1); filter: none } 61% { transform: scale(.93) } 64%, 100% { transform: scale(1) } }
+      .toast { animation: toast 10s cubic-bezier(.2,.7,.2,1) infinite; opacity: 0; }
+      @keyframes toast { 0%, 68% { opacity: 0; transform: translateY(14px) } 72%, 93% { opacity: 1; transform: none } 97%, 100% { opacity: 0; transform: translateY(6px) } }
+      .caret { animation: blink 1s steps(1) infinite; }
+      @keyframes blink { 50% { opacity: 0 } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .rise { opacity: 1; } } .pick, .src { opacity: 1 !important; }
+    </style>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="440" fill="url(#bg)"/>
+    <rect width="1280" height="440" fill="url(#dots)"/>
+    <circle class="float" cx="980" cy="110" r="320" fill="url(#glowA)"/>
+    <circle class="float2" cx="250" cy="430" r="320" fill="url(#glowB)"/>
+
+    <g class="rise">
+      <g transform="translate(72 58) scale(.9375)"><rect width="64" height="64" rx="16" fill="#101828"/><rect x=".5" y=".5" width="63" height="63" rx="15.5" fill="none" stroke="#fff" stroke-opacity=".1"/><rect x="17" y="18" width="30" height="7" rx="3.5" fill="#6384ff"/><rect x="17" y="29" width="21.5" height="7" rx="3.5" fill="#cbd5e1"/><rect x="17" y="40" width="13" height="7" rx="3.5" fill="#cbd5e1"/><circle cx="49" cy="49" r="10" fill="#34d399" stroke="#101828" stroke-width="3"/></g>
+      <text x="150" y="82" font-size="12" font-weight="700" fill="#34d399" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" letter-spacing="2.6">EVENT-DRIVEN · SELF-HEALING · HUMAN-IN-THE-LOOP</text>
+      <text x="150" y="106" font-size="14.5" font-weight="400" fill="#8ea0ba" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >End-to-end QA for the PollPoint survey platform</text>
+    </g>
+    <g class="rise" style="animation-delay:.15s">
+      <text x="68" y="204" font-size="60" font-weight="800" fill="url(#title)" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" letter-spacing="-1.8">PollPoint QA Agent</text>
+    </g>
+    <g clip-path="url(#type)"><text x="72" y="254" font-size="20.5" font-weight="400" fill="#a9b8cf" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Synthetic participants take every survey, end to end.</text></g>
+    <rect class="caret" x="72" y="236" width="2.5" height="24" fill="#6384ff">
+      <animate attributeName="x" dur="10s" repeatCount="indefinite" values="72;632;632;72;72" keyTimes="0;.24;.86;.94;1"/>
+    </rect>
+    <g class="rise" style="animation-delay:0.50s"><rect x="72" y="292" width="104" height="32" rx="16" fill="#ffffff" fill-opacity=".045" stroke="#a78bfa" stroke-opacity=".45"/><circle cx="88" cy="308" r="4" fill="#a78bfa"/><text x="99" y="313" font-size="13.5" font-weight="600" fill="#dde5f3" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >LangGraph</text></g><g class="rise" style="animation-delay:0.62s"><rect x="186" y="292" width="112" height="32" rx="16" fill="#ffffff" fill-opacity=".045" stroke="#34d399" stroke-opacity=".45"/><circle cx="202" cy="308" r="4" fill="#34d399"/><text x="213" y="313" font-size="13.5" font-weight="600" fill="#dde5f3" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Playwright</text></g><g class="rise" style="animation-delay:0.74s"><rect x="308" y="292" width="81" height="32" rx="16" fill="#ffffff" fill-opacity=".045" stroke="#4cc3f0" stroke-opacity=".45"/><circle cx="324" cy="308" r="4" fill="#4cc3f0"/><text x="335" y="313" font-size="13.5" font-weight="600" fill="#dde5f3" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Gemini</text></g><g class="rise" style="animation-delay:0.86s"><rect x="399" y="292" width="89" height="32" rx="16" fill="#ffffff" fill-opacity=".045" stroke="#22c3a6" stroke-opacity=".45"/><circle cx="415" cy="308" r="4" fill="#22c3a6"/><text x="426" y="313" font-size="13.5" font-weight="600" fill="#dde5f3" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >FastAPI</text></g><g class="rise" style="animation-delay:0.98s"><rect x="498" y="292" width="89" height="32" rx="16" fill="#ffffff" fill-opacity=".045" stroke="#e5e7eb" stroke-opacity=".45"/><circle cx="514" cy="308" r="4" fill="#e5e7eb"/><text x="525" y="313" font-size="13.5" font-weight="600" fill="#dde5f3" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Next.js</text></g><g class="rise" style="animation-delay:1.10s"><rect x="597" y="292" width="96" height="32" rx="16" fill="#ffffff" fill-opacity=".045" stroke="#3ecf8e" stroke-opacity=".45"/><circle cx="613" cy="308" r="4" fill="#3ecf8e"/><text x="624" y="313" font-size="13.5" font-weight="600" fill="#dde5f3" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Supabase</text></g>
+    <g class="rise" style="animation-delay:1.3s">
+      <text x="72" y="372" font-size="13" font-weight="500" fill="#7486a3" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" >7-node state graph   ·   durable Postgres queue   ·   retries at 30s → 2m → 8m</text>
+    </g>
+    
+    <g class="rise" style="animation-delay:.2s">
+      <rect x="744" y="40" width="476" height="360" rx="20" fill="#111827" fill-opacity=".92" stroke="#ffffff" stroke-opacity=".09"/>
+      <rect x="768" y="40" width="428" height="2" rx="1" fill="url(#brand)"/>
+      <text x="768" y="74" font-size="11" font-weight="700" fill="#7f8ea6" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" letter-spacing="2">POLLPOINT STAGING · SURVEY 8F2K</text>
+      <rect x="1060" y="56" width="136" height="26" rx="13" fill="#34d399" fill-opacity=".12" stroke="#34d399" stroke-opacity=".4"/>
+      <circle class="pulse" cx="1076" cy="69" r="4" fill="#34d399"/>
+      <text x="1088" y="73.5" font-size="12" font-weight="600" fill="#34d399" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Agent answering</text>
+      <rect x="768" y="96" width="428" height="6" rx="3" fill="#ffffff" fill-opacity=".07"/>
+      <rect x="768" y="96" width="190" height="6" rx="3" fill="url(#brand)">
+        <animate attributeName="width" dur="10s" repeatCount="indefinite" values="190;190;238;238;190" keyTimes="0;.62;.68;.97;1"/>
+      </rect>
+      <text x="768" y="136" font-size="16.5" font-weight="600" fill="#eef2fb" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >How likely are you to recommend your current</text>
+      <text x="768" y="158" font-size="16.5" font-weight="600" fill="#eef2fb" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >phone brand to a friend?</text>
+      <rect x="768" y="178" width="428" height="32" rx="8" fill="#ffffff" fill-opacity=".03" stroke="#ffffff" stroke-opacity=".08"/><circle cx="788" cy="194" r="7" fill="none" stroke="#56647e" stroke-width="1.6"/><text x="806" y="199" font-size="14" font-weight="400" fill="#c9d4e5" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Very likely (9–10)</text><rect x="768" y="218" width="428" height="32" rx="8" fill="#ffffff" fill-opacity=".03" stroke="#ffffff" stroke-opacity=".08"/><circle cx="788" cy="234" r="7" fill="none" stroke="#56647e" stroke-width="1.6"/><text x="806" y="239" font-size="14" font-weight="400" fill="#c9d4e5" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Likely (7–8)</text><rect x="768" y="258" width="428" height="32" rx="8" fill="#ffffff" fill-opacity=".03" stroke="#ffffff" stroke-opacity=".08"/><circle cx="788" cy="274" r="7" fill="none" stroke="#56647e" stroke-width="1.6"/><text x="806" y="279" font-size="14" font-weight="400" fill="#c9d4e5" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Neutral (5–6)</text><rect x="768" y="298" width="428" height="32" rx="8" fill="#ffffff" fill-opacity=".03" stroke="#ffffff" stroke-opacity=".08"/><circle cx="788" cy="314" r="7" fill="none" stroke="#56647e" stroke-width="1.6"/><text x="806" y="319" font-size="14" font-weight="400" fill="#c9d4e5" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Unlikely (0–4)</text>
+      <rect class="scan" x="768" y="178" width="428" height="32" rx="8" fill="#6384ff" fill-opacity=".10" stroke="#6384ff" stroke-opacity=".35"/>
+      <g class="pick">
+        <rect x="768" y="218" width="428" height="32" rx="8" fill="#1b2546" stroke="#6384ff"/>
+        <circle cx="788" cy="234" r="7" fill="none" stroke="#6384ff" stroke-width="2"/>
+        <circle cx="788" cy="234" r="3.6" fill="#6384ff"/>
+        <text x="806" y="239" font-size="14" font-weight="600" fill="#ffffff" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Likely (7–8)</text>
+        <rect x="1070" y="225" width="112" height="18" rx="9" fill="#a78bfa" fill-opacity=".16"/>
+        <text x="1126" y="238" font-size="11" font-weight="600" fill="#cdbfff" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Gemini · 0.4s</text>
+      </g>
+      <g class="src"><text x="768" y="367" font-size="11" font-weight="400" fill="#7f8ea6" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" >answered by Gemini after profile + memory</text></g>
+      <g class="press">
+        <rect x="1104" y="346" width="92" height="32" rx="9" fill="#6384ff"/>
+        <text x="1150" y="367" font-size="13.5" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Next  →</text>
+      </g>
+    </g>
+    <g class="toast">
+      <rect x="664" y="322" width="292" height="60" rx="14" fill="#0e1b18" stroke="#34d399" stroke-opacity=".55"/>
+      <circle cx="694" cy="352" r="13" fill="#34d399" fill-opacity=".18"/>
+      <path d="M688 352.5l4.2 4.2 8-8.4" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="718" y="347" font-size="14.5" font-weight="700" fill="#eef2fb" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >Survey submitted</text>
+      <text x="718" y="367" font-size="12" font-weight="400" fill="#8fd8bb" text-anchor="start" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" >+85 points · ledger verified</text>
+    </g>
+    <rect class="shine" x="0" y="0" width="360" height="440" fill="url(#sheen)" transform="skewX(-18)"/>
+  </g>
+  <rect x=".5" y=".5" width="1279" height="439" rx="27.5" fill="none" stroke="#ffffff" stroke-opacity=".07"/>
+</svg>
